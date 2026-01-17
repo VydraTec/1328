@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>13-месячный календарь с дневником</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00ff88;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(0, 255, 136, 0.08);
+            border: 2px solid rgba(0, 255, 136, 0.4);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            text-shadow: 0 0 20px #00ff88;
+            letter-spacing: 1px;
+        }
+
+        .header-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .current-date {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            text-shadow: 0 0 10px #00ff88;
+        }
+
+        .progress-container {
+            display: flex;
+            gap: 30px;
+        }
+
+        .progress-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .progress-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            white-space: nowrap;
+        }
+
+        .progress-bar-container {
+            width: 150px;
+            height: 8px;
+            background: rgba(0, 255, 136, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00cc66);
+            border-radius: 4px;
+            transition: width 1s ease;
+            box-shadow: 0 0 8px rgba(0, 255, 136, 0.5);
+        }
+
+        .views-control {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .view-btn {
+            padding: 12px 25px;
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #00ff88;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .view-btn.active {
+            background: rgba(0, 255, 136, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+
+        .view-btn:hover {
+            background: rgba(0, 255, 136, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.4);
+        }
+
+        /* Стили сеток */
+        .calendar-grid {
+            display: none;
+            background: rgba(0, 255, 136, 0.05);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid rgba(0, 255, 136, 0.2);
+            backdrop-filter: blur(10px);
+            margin-bottom: 30px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .calendar-grid.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Заголовок месяца с навигацией */
+        .month-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .month-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #00ff88;
+            text-shadow: 0 0 15px #00ff88;
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .month-nav {
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid #00ff88;
+            border-radius: 50%;
+            color: #00ff88;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(0, 255, 136, 0.3);
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+
+        /* Сетка дней месяца */
+        .grid-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: 600;
+            color: #00ff88;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .day-header {
+            padding: 8px;
+        }
+
+        .month-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .day-cell {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 255, 136, 0.08);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            position: relative;
+            border: 2px solid transparent;
+            color: #00ff88;
+            padding: 5px;
+        }
+
+        .day-cell:hover {
+            background: rgba(0, 255, 136, 0.15);
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .day-number {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .gregorian-date {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            text-align: center;
+        }
+
+        .day-cell.has-entry::after {
+            content: '📝';
+            position: absolute;
+            bottom: 3px;
+            right: 3px;
+            font-size: 0.7rem;
+        }
+
+        .day-cell.has-reminder::after {
+            content: '⏰';
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            font-size: 0.7rem;
+        }
+
+        .day-cell.current-day {
+            background: rgba(0, 255, 136, 0.3);
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+
+        /* Сетка года */
+        .year-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+
+        .year-month-block {
+            background: rgba(0, 255, 136, 0.08);
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .year-month-block:hover {
+            background: rgba(0, 255, 136, 0.15);
+            border-color: #00ff88;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 255, 136, 0.2);
+        }
+
+        .month-name {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px #00ff88;
+        }
+
+        .month-gregorian {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        /* Модальное окно */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal {
+            background: rgba(26, 26, 46, 0.95);
+            border-radius: 15px;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 2px solid #00ff88;
+            box-shadow: 0 0 50px rgba(0, 255, 136, 0.3);
+            backdrop-filter: blur(20px);
+        }
+
+        .modal-header {
+            padding: 25px 30px;
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            text-shadow: 0 0 10px #00ff88;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: #00ff88;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .close-modal:hover {
+            background: rgba(0, 255, 136, 0.2);
+        }
+
+        .modal-content {
+            padding: 30px;
+        }
+
+        .date-display {
+            font-size: 1.2rem;
+            color: #00ff88;
+            margin-bottom: 25px;
+            font-weight: 500;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(0, 255, 136, 0.3);
+            text-shadow: 0 0 10px #00ff88;
+        }
+
+        .diary-section, .reminder-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #00ff88;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 0 0 10px #00ff88;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            background: rgba(0, 255, 136, 0.05);
+            border: 2px solid rgba(0, 255, 136, 0.3);
+            border-radius: 8px;
+            font-size: 1rem;
+            resize: vertical;
+            margin-bottom: 20px;
+            color: #00ff88;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .reminder-form {
+            background: rgba(0, 255, 136, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid rgba(0, 255, 136, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #00ff88;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 255, 136, 0.05);
+            border: 2px solid rgba(0, 255, 136, 0.3);
+            border-radius: 8px;
+            font-size: 1rem;
+            color: #00ff88;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .repetition-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .repetition-btn {
+            padding: 10px;
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid rgba(0, 255, 136, 0.3);
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+            color: #00ff88;
+        }
+
+        .repetition-btn.active {
+            background: rgba(0, 255, 136, 0.3);
+            border-color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.4);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            border: 2px solid #00ff88;
+        }
+
+        .btn-primary:hover {
+            background: rgba(0, 255, 136, 0.3);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Список напоминаний */
+        .reminders-list {
+            margin-top: 20px;
+        }
+
+        .reminder-item {
+            background: rgba(0, 255, 136, 0.08);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #00ff88;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .reminder-text {
+            flex: 1;
+            color: #00ff88;
+        }
+
+        .reminder-time {
+            color: rgba(0, 255, 136, 0.7);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .delete-reminder {
+            background: none;
+            border: none;
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .delete-reminder:hover {
+            transform: scale(1.1);
+        }
+
+        @media (max-width: 768px) {
+            .views-control {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .view-btn {
+                width: 100%;
+            }
+            
+            .header-bottom {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .progress-container {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .progress-bar-container {
+                width: 100px;
+            }
+            
+            .month-grid {
+                gap: 5px;
+            }
+            
+            .day-cell {
+                font-size: 0.9rem;
+                padding: 3px;
+            }
+            
+            .day-number {
+                font-size: 1rem;
+            }
+            
+            .gregorian-date {
+                font-size: 0.6rem;
+            }
+            
+            .year-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+            }
+            
+            .month-nav {
+                gap: 5px;
+            }
+            
+            .nav-btn {
+                width: 35px;
+                height: 35px;
+            }
+            
+            .modal-actions {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .year-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .month-title {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📅 13-месячный календарь</h1>
+            
+            <div class="header-bottom">
+                <div class="current-date" id="currentDate">
+                    Загрузка...
+                </div>
+                
+                <div class="progress-container">
+                    <div class="progress-item">
+                        <span class="progress-label">Месяц:</span>
+                        <div class="progress-bar-container">
+                            <div class="progress-fill" id="monthProgress"></div>
+                        </div>
+                    </div>
+                    <div class="progress-item">
+                        <span class="progress-label">Год:</span>
+                        <div class="progress-bar-container">
+                            <div class="progress-fill" id="yearProgress"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Переключатель видов -->
+        <div class="views-control">
+            <button class="view-btn active" onclick="switchView('month')">Месяц (7x4)</button>
+            <button class="view-btn" onclick="switchView('year')">13 месяцев</button>
+        </div>
+
+        <!-- Сетка месяца -->
+        <div id="monthView" class="calendar-grid active">
+            <div class="month-header">
+                <button class="nav-btn" onclick="changeMonth(-1)">◀</button>
+                <div class="month-title" id="monthTitle">
+                    Месяц 1
+                </div>
+                <button class="nav-btn" onclick="changeMonth(1)">▶</button>
+            </div>
+            
+            <div class="grid-header">
+                <div class="day-header">Пн</div>
+                <div class="day-header">Вт</div>
+                <div class="day-header">Ср</div>
+                <div class="day-header">Чт</div>
+                <div class="day-header">Пт</div>
+                <div class="day-header">Сб</div>
+                <div class="day-header">Вс</div>
+            </div>
+            <div class="month-grid" id="monthGrid">
+                <!-- Дни заполняются скриптом -->
+            </div>
+        </div>
+
+        <!-- Сетка года -->
+        <div id="yearView" class="calendar-grid">
+            <div class="year-grid" id="yearGrid">
+                <!-- 13 месяцев заполняются скриптом -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно дневника -->
+    <div class="modal-overlay" id="diaryModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">📝 Запись в дневнике</div>
+                <button class="close-modal" onclick="closeDiaryModal()">×</button>
+            </div>
+            <div class="modal-content">
+                <div class="date-display" id="modalDate">Дата</div>
+                
+                <div class="diary-section">
+                    <div class="section-title">✏️ Дневник</div>
+                    <textarea id="diaryText" placeholder="Напишите ваши мысли, планы или события за этот день..."></textarea>
+                </div>
+                
+                <div class="reminder-section">
+                    <div class="section-title">⏰ Напоминание</div>
+                    <div class="reminder-form">
+                        <div class="form-group">
+                            <label for="reminderText">Текст напоминания:</label>
+                            <input type="text" id="reminderText" placeholder="Что нужно не забыть?">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reminderTime">Время:</label>
+                            <input type="time" id="reminderTime" value="09:00">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Повторять:</label>
+                            <div class="repetition-options">
+                                <div class="repetition-btn" onclick="setRepetition('once')">Один раз</div>
+                                <div class="repetition-btn active" onclick="setRepetition('daily')">Каждый день</div>
+                                <div class="repetition-btn" onclick="setRepetition('weekly')">Каждую неделю</div>
+                                <div class="repetition-btn" onclick="setRepetition('monthly')">Каждый месяц</div>
+                                <div class="repetition-btn" onclick="setRepetition('yearly')">Каждый год</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="reminders-list" id="remindersList">
+                        <!-- Список напоминаний -->
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button class="btn btn-primary" onclick="saveDiaryEntry()">💾 Сохранить запись</button>
+                    <button class="btn btn-secondary" onclick="addReminder()">➕ Добавить напоминание</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Данные пользователя
+        let userData = {
+            diaryEntries: JSON.parse(localStorage.getItem('diaryEntries')) || {},
+            reminders: JSON.parse(localStorage.getItem('reminders')) || {},
+            currentDate: new Date(),
+            selectedDate: null,
+            currentRepetition: 'daily',
+            currentMonth: 1 // Текущий выбранный месяц (1-13)
+        };
+
+        // Названия месяцев для отображения в годовом виде
+        const MONTH_NAMES = [
+            'Месяц 1', 'Месяц 2', 'Месяц 3', 'Месяц 4', 'Месяц 5', 
+            'Месяц 6', 'Месяц 7', 'Месяц 8', 'Месяц 9', 'Месяц 10',
+            'Месяц 11', 'Месяц 12', 'Месяц 13'
+        ];
+
+        // Инициализация
+        function init() {
+            updateCurrentDate();
+            renderMonthView();
+            renderYearView();
+            updateProgressBars();
+            setInterval(updateCurrentDate, 60000);
+        }
+
+        // Обновление текущей даты
+        function updateCurrentDate() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            document.getElementById('currentDate').textContent = 
+                now.toLocaleDateString('ru-RU', options);
+            userData.currentDate = now;
+            
+            // Обновляем прогресс-бары
+            updateProgressBars();
+        }
+
+        // Переключение вида
+        function switchView(view) {
+            // Обновить активные кнопки
+            document.querySelectorAll('.view-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Показать выбранный вид
+            document.querySelectorAll('.calendar-grid').forEach(grid => {
+                grid.classList.remove('active');
+            });
+            document.getElementById(`${view}View`).classList.add('active');
+        }
+
+        // Получение григорианской даты для 13-месячного дня
+        function getGregorianDate(month13, day13) {
+            const today = userData.currentDate;
+            const year = today.getFullYear();
+            
+            // Вычисляем день года для 13-месячного календаря
+            let dayOfYear = (month13 - 1) * 28 + day13;
+            
+            // Если день года больше 365/366, используем следующий год
+            const isLeap = isLeapYear(year);
+            const maxDays = isLeap ? 366 : 365;
+            
+            let targetYear = year;
+            if (dayOfYear > maxDays) {
+                dayOfYear -= maxDays;
+                targetYear = year + 1;
+            }
+            
+            // Преобразуем день года в дату
+            const date = new Date(targetYear, 0); // 1 января
+            date.setDate(dayOfYear);
+            
+            // Форматируем в DD.MM
+            const day = date.getDate().toString().padStart(2, '0');
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            
+            return `${day}.${month}`;
+        }
+
+        // Рендер месяца (7x4) для выбранного месяца
+        function renderMonthView() {
+            const monthGrid = document.getElementById('monthGrid');
+            monthGrid.innerHTML = '';
+            
+            // Обновляем заголовок
+            document.getElementById('monthTitle').textContent = `Месяц ${userData.currentMonth}`;
+            
+            // Заполняем 28 дней (4 недели)
+            for (let day = 1; day <= 28; day++) {
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                
+                // Номер дня
+                const dayNumber = document.createElement('div');
+                dayNumber.className = 'day-number';
+                dayNumber.textContent = day;
+                
+                // Григорианская дата
+                const gregorianDate = document.createElement('div');
+                gregorianDate.className = 'gregorian-date';
+                gregorianDate.textContent = getGregorianDate(userData.currentMonth, day);
+                
+                cell.appendChild(dayNumber);
+                cell.appendChild(gregorianDate);
+                
+                // Проверяем текущий день (если это текущий месяц)
+                const today = userData.currentDate;
+                const current13Month = get13MonthNumber(today);
+                const current13Day = ((getDayOfYear(today) - 1) % 28) + 1;
+                
+                if (userData.currentMonth === current13Month && day === current13Day) {
+                    cell.classList.add('current-day');
+                }
+                
+                // Создаем дату для этого дня
+                const fakeDate = new Date(today.getFullYear(), 0, ((userData.currentMonth - 1) * 28) + day);
+                
+                // Проверяем есть ли запись в дневнике
+                const dateKey = formatDateKey(fakeDate);
+                if (userData.diaryEntries[dateKey]) {
+                    cell.classList.add('has-entry');
+                }
+                
+                // Проверяем есть ли напоминания
+                if (userData.reminders[dateKey]) {
+                    cell.classList.add('has-reminder');
+                }
+                
+                cell.addEventListener('click', () => openDiaryModal(fakeDate));
+                monthGrid.appendChild(cell);
+            }
+        }
+
+        // Смена месяца в месячном виде
+        function changeMonth(delta) {
+            userData.currentMonth += delta;
+            if (userData.currentMonth < 1) userData.currentMonth = 13;
+            if (userData.currentMonth > 13) userData.currentMonth = 1;
+            renderMonthView();
+        }
+
+        // Рендер года (13 месяцев)
+        function renderYearView() {
+            const yearGrid = document.getElementById('yearGrid');
+            yearGrid.innerHTML = '';
+            
+            const today = userData.currentDate;
+            const currentYear = today.getFullYear();
+            
+            for (let month = 1; month <= 13; month++) {
+                // Получаем диапазон дат для этого месяца
+                const startDay = (month - 1) * 28 + 1;
+                const endDay = month * 28;
+                
+                const startDate = getGregorianDate(month, 1);
+                const endDate = getGregorianDate(month, 28);
+                
+                const monthBlock = document.createElement('div');
+                monthBlock.className = 'year-month-block';
+                monthBlock.innerHTML = `
+                    <div class="month-name">${month}</div>
+                    <div style="font-size: 1rem; opacity: 0.9;">месяц</div>
+                    <div class="month-gregorian">${startDate} - ${endDate}</div>
+                `;
+                
+                monthBlock.addEventListener('click', () => {
+                    userData.currentMonth = month;
+                    switchView('month');
+                    renderMonthView();
+                });
+                
+                yearGrid.appendChild(monthBlock);
+            }
+        }
+
+        // Обновление прогресс-баров
+        function updateProgressBars() {
+            const today = userData.currentDate;
+            const dayOfYear = getDayOfYear(today);
+            const isLeap = isLeapYear(today.getFullYear());
+            const totalDays = isLeap ? 366 : 365;
+            
+            // Прогресс месяца (всегда 28 дней)
+            const currentMonthDay = ((dayOfYear - 1) % 28) + 1;
+            const monthProgress = (currentMonthDay / 28) * 100;
+            const monthFill = document.getElementById('monthProgress');
+            monthFill.style.width = `${monthProgress}%`;
+            
+            // Добавляем процент, если достаточно места
+            if (monthProgress > 20) {
+                monthFill.textContent = `${Math.round(monthProgress)}%`;
+            } else {
+                monthFill.textContent = '';
+            }
+            
+            // Прогресс года
+            const yearProgress = (dayOfYear / totalDays) * 100;
+            const yearFill = document.getElementById('yearProgress');
+            yearFill.style.width = `${yearProgress}%`;
+            
+            if (yearProgress > 15) {
+                yearFill.textContent = `${Math.round(yearProgress)}%`;
+            } else {
+                yearFill.textContent = '';
+            }
+        }
+
+        // Открытие модального окна дневника
+        function openDiaryModal(date) {
+            userData.selectedDate = date;
+            const modal = document.getElementById('diaryModal');
+            
+            // Установить дату в заголовке
+            const month13 = get13MonthNumber(date);
+            const day13 = ((getDayOfYear(date) - 1) % 28) + 1;
+            const gregorianDate = getGregorianDate(month13, day13);
+            
+            const options = { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                weekday: 'long'
+            };
+            document.getElementById('modalDate').textContent = 
+                `${date.toLocaleDateString('ru-RU', options)} (Месяц ${month13}, День ${day13} | ${gregorianDate})`;
+            
+            // Загрузить существующую запись
+            const dateKey = formatDateKey(date);
+            document.getElementById('diaryText').value = 
+                userData.diaryEntries[dateKey] || '';
+            
+            // Загрузить напоминания
+            loadReminders(dateKey);
+            
+            // Показать модальное окно
+            modal.classList.add('active');
+        }
+
+        // Закрытие модального окна
+        function closeDiaryModal() {
+            document.getElementById('diaryModal').classList.remove('active');
+        }
+
+        // Установка повторения напоминания
+        function setRepetition(type) {
+            userData.currentRepetition = type;
+            
+            // Обновить кнопки
+            document.querySelectorAll('.repetition-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+
+        // Сохранение записи в дневнике
+        function saveDiaryEntry() {
+            if (!userData.selectedDate) return;
+            
+            const dateKey = formatDateKey(userData.selectedDate);
+            const text = document.getElementById('diaryText').value.trim();
+            
+            if (text) {
+                userData.diaryEntries[dateKey] = text;
+                localStorage.setItem('diaryEntries', JSON.stringify(userData.diaryEntries));
+                
+                // Обновить интерфейс
+                renderMonthView();
+                alert('Запись сохранена!');
+            }
+        }
+
+        // Добавление напоминания
+        function addReminder() {
+            if (!userData.selectedDate) return;
+            
+            const text = document.getElementById('reminderText').value.trim();
+            const time = document.getElementById('reminderTime').value;
+            
+            if (!text) {
+                alert('Введите текст напоминания');
+                return;
+            }
+            
+            const dateKey = formatDateKey(userData.selectedDate);
+            const reminder = {
+                text,
+                time,
+                repetition: userData.currentRepetition,
+                date: userData.selectedDate.toISOString(),
+                created: new Date().toISOString()
+            };
+            
+            if (!userData.reminders[dateKey]) {
+                userData.reminders[dateKey] = [];
+            }
+            
+            userData.reminders[dateKey].push(reminder);
+            localStorage.setItem('reminders', JSON.stringify(userData.reminders));
+            
+            // Обновить список
+            loadReminders(dateKey);
+            
+            // Очистить поле
+            document.getElementById('reminderText').value = '';
+            
+            // Обновить интерфейс
+            renderMonthView();
+        }
+
+        // Загрузка напоминаний
+        function loadReminders(dateKey) {
+            const list = document.getElementById('remindersList');
+            list.innerHTML = '';
+            
+            const reminders = userData.reminders[dateKey] || [];
+            
+            if (reminders.length === 0) {
+                list.innerHTML = '<div style="text-align: center; color: rgba(0, 255, 136, 0.6); padding: 20px;">Нет напоминаний</div>';
+                return;
+            }
+            
+            reminders.forEach((reminder, index) => {
+                const item = document.createElement('div');
+                item.className = 'reminder-item';
+                item.innerHTML = `
+                    <div class="reminder-text">
+                        <strong>${reminder.text}</strong>
+                        <div class="reminder-time">
+                            ${reminder.time} • ${getRepetitionText(reminder.repetition)}
+                        </div>
+                    </div>
+                    <button class="delete-reminder" onclick="deleteReminder('${dateKey}', ${index})">🗑️</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // Удаление напоминания
+        function deleteReminder(dateKey, index) {
+            if (confirm('Удалить это напоминание?')) {
+                userData.reminders[dateKey].splice(index, 1);
+                
+                // Если массив пуст, удалить ключ
+                if (userData.reminders[dateKey].length === 0) {
+                    delete userData.reminders[dateKey];
+                }
+                
+                localStorage.setItem('reminders', JSON.stringify(userData.reminders));
+                loadReminders(dateKey);
+                renderMonthView();
+            }
+        }
+
+        // Вспомогательные функции
+        function formatDateKey(date) {
+            return date.toISOString().split('T')[0]; // YYYY-MM-DD
+        }
+
+        function getDayOfYear(date) {
+            const start = new Date(date.getFullYear(), 0, 0);
+            const diff = date - start;
+            const oneDay = 1000 * 60 * 60 * 24;
+            return Math.floor(diff / oneDay);
+        }
+
+        function isLeapYear(year) {
+            return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+        }
+
+        function getRepetitionText(type) {
+            const texts = {
+                'once': 'Один раз',
+                'daily': 'Каждый день',
+                'weekly': 'Каждую неделю',
+                'monthly': 'Каждый месяц',
+                'yearly': 'Каждый год'
+            };
+            return texts[type] || type;
+        }
+
+        // Получение номера месяца в 13-месячном календаре
+        function get13MonthNumber(date) {
+            const dayOfYear = getDayOfYear(date);
+            return Math.ceil(dayOfYear / 28);
+        }
+
+        // Закрытие модального окна по клику вне его
+        document.getElementById('diaryModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('diaryModal')) {
+                closeDiaryModal();
+            }
+        });
+
+        // Запуск при загрузке
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
